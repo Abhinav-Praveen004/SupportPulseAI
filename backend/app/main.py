@@ -1,9 +1,10 @@
 """SupportPulse AI - Main FastAPI Application Entrypoint."""
 
 from contextlib import asynccontextmanager
+
+from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from apscheduler.schedulers.background import BackgroundScheduler
 
 from backend.app.api.alerts import router as alerts_router
 from backend.app.api.analyze import router as analyze_router

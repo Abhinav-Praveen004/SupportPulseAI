@@ -1,14 +1,12 @@
 """Model Lifecycle, Registry, Continuous Retraining, and Rollback API router."""
 
 from datetime import datetime, timezone
-import json
-from pathlib import Path
-from typing import Any, Dict, List
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List
+
+from fastapi import APIRouter, Depends, HTTPException
 from sklearn.metrics import accuracy_score, f1_score
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import settings
 from backend.app.core.security import get_current_user, require_roles
 from backend.app.db.models import Feedback, Ticket, User
 from backend.app.db.session import get_db
@@ -86,7 +84,7 @@ def trigger_retraining(
     split_idx = int(len(texts) * 0.85)
     train_texts, val_texts = texts[:split_idx], texts[split_idx:]
     train_cats, val_cats = categories[:split_idx], categories[split_idx:]
-    train_prios, val_prios = priorities[:split_idx], priorities[split_idx:]
+    train_prios = priorities[:split_idx]
 
     # Train candidate classifier
     candidate_clf = TicketClassifier(confidence_threshold=0.65)

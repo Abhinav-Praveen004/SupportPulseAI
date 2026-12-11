@@ -1,7 +1,7 @@
 """Pydantic schemas for Authentication and Users."""
 
 from datetime import datetime
-from typing import Optional
+
 from pydantic import BaseModel, ConfigDict
 
 

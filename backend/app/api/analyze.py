@@ -1,6 +1,7 @@
 """Stateless Text Analysis router for the interactive Playground."""
 
 from fastapi import APIRouter
+
 from backend.app.ml.explain import analyze_ticket_text
 from backend.app.schemas.ticket import TextAnalysisRequest, TextAnalysisResponse
 

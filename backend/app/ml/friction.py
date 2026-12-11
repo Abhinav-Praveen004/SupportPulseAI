@@ -8,10 +8,11 @@ Components:
 """
 
 from typing import Any, Dict, Optional, Tuple
+
+import joblib
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
-import joblib
 
 from backend.app.ml.preprocess import extract_text_cues
 

@@ -3,16 +3,19 @@
 PYTHON := ./.venv/Scripts/python
 PIP := ./.venv/Scripts/pip
 PYTEST := ./.venv/Scripts/pytest
+RUFF := ./.venv/Scripts/ruff
 
 # On Unix-like systems, use bin instead of Scripts
 ifeq ($(OS),Windows_NT)
     PYTHON := ./.venv/Scripts/python.exe
     PIP := ./.venv/Scripts/pip.exe
     PYTEST := ./.venv/Scripts/pytest.exe
+    RUFF := ./.venv/Scripts/ruff.exe
 else
     PYTHON := ./.venv/bin/python
     PIP := ./.venv/bin/pip
     PYTEST := ./.venv/bin/pytest
+    RUFF := ./.venv/bin/ruff
 endif
 
 setup:
@@ -60,12 +63,12 @@ down:
 
 lint:
 	@echo "Running linters..."
-	./.venv/Scripts/ruff check backend ml
-	cd frontend && npm run build
+	$(RUFF) check backend ml
+	cd frontend && npx tsc --noEmit && npm run build
 
 format:
 	@echo "Formatting code..."
-	./.venv/Scripts/ruff format backend ml
+	$(RUFF) format backend ml
 
 clean:
 	@echo "Cleaning caches and generated files..."

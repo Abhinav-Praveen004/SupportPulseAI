@@ -1,10 +1,11 @@
 """End-to-end Integration Smoke Test: Ingest -> Analyse -> Alert -> Feedback -> Retrain -> Rollback."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.db.models import Alert, Feedback, Ticket, User
+from backend.app.db.models import Ticket
 from backend.app.db.session import SessionLocal
 from backend.app.main import app
 from backend.app.ml.registry import registry

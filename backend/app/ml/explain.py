@@ -4,8 +4,9 @@ Orchestrates multi-model inference (M1 classification, M2 routing, M3 SLA risk, 
 and aggregates explainability payloads.
 """
 
-from typing import Any, Dict, Optional
 from datetime import datetime
+from typing import Any, Dict, Optional
+
 from backend.app.ml.registry import registry
 
 
@@ -48,7 +49,7 @@ def analyze_ticket_text(
     rec_team, route_reason = registry.routing_engine.recommend_team(
         predicted_category=predicted_cat,
         category_confidence=cat_res["confidence"],
-        team_workload={rec_team: team_open_load} if "rec_team" in locals() else None,
+        team_workload=None,
     )
 
     # 3. M3 SLA Risk

@@ -5,11 +5,9 @@ and supports one-click rollback.
 """
 
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-import joblib
 
 from backend.app.core.config import settings
 from backend.app.core.logging import logger

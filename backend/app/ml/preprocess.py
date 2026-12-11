@@ -1,7 +1,6 @@
 """Text preprocessing and feature normalization utilities."""
 
 import re
-from typing import List
 
 URL_PATTERN = re.compile(r"https?://\S+|www\.\S+")
 EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b")

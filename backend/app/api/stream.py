@@ -1,9 +1,10 @@
 """Server-Sent Events (SSE) live streaming for real-time ticket, alert, and risk updates."""
 
 import asyncio
-from datetime import datetime, timezone
 import json
+from datetime import datetime, timezone
 from typing import Any, AsyncGenerator, Dict, Set
+
 from fastapi import APIRouter, Request
 from sse_starlette.sse import EventSourceResponse
 

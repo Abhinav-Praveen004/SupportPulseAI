@@ -10,18 +10,15 @@ Saves versioned artifacts to models/v1.0.0/ and registers in registry.
 
 import argparse
 import csv
-import json
-import os
 from datetime import datetime
-from pathlib import Path
 from typing import Any, Dict, List, Tuple
+
 import numpy as np
 
 from backend.app.ml.classify import TicketClassifier
 from backend.app.ml.friction import FrictionScorer
 from backend.app.ml.registry import registry
 from backend.app.ml.sla_risk import (
-    CATEGORIES_LIST,
     SLARiskForecaster,
     extract_snapshot_features,
 )
@@ -64,7 +61,6 @@ def generate_sla_snapshots(
 
         # Extract text confidence from M1
         cat_conf = 0.85
-        combined_text = f"{t['subject']} {t['body']}"
         dt = datetime.strptime(t["created_at"], "%Y-%m-%d %H:%M:%S")
         hour = dt.hour
         weekday = dt.weekday()

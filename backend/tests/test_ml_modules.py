@@ -1,13 +1,11 @@
 """Unit tests for Phase 2: ML Modules, no-leakage, calibration sanity, and explainability."""
 
 import numpy as np
-import pytest
 
 from backend.app.ml.baseline import RegexBaselineClassifier
 from backend.app.ml.friction import FrictionScorer
 from backend.app.ml.route import RoutingEngine
 from backend.app.ml.sla_risk import (
-    CATEGORIES_LIST,
     extract_snapshot_features,
 )
 

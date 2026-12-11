@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 COPY backend/ /app/backend/
 COPY ml/ /app/ml/
 COPY reports/ /app/reports/
+RUN mkdir -p /app/data /app/models
 
 ENV PYTHONPATH=/app/backend:/app
 

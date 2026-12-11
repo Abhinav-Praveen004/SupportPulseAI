@@ -12,11 +12,11 @@ Generates 20,000 realistic IT service desk tickets across 12 months with:
 import argparse
 import csv
 import json
-import os
 import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
+
 import numpy as np
 
 # Set deterministic random seeds
@@ -699,10 +699,11 @@ def generate_synthetic_dataset(
 
 def populate_database(csv_path: str = "data/tickets.csv"):
     """Populate database from generated CSV file."""
-    from backend.app.db.session import SessionLocal, engine, Base
-    from backend.app.db.models import Ticket, User
-    from backend.app.services.importer import import_tickets_from_csv
     import bcrypt
+
+    from backend.app.db.models import User
+    from backend.app.db.session import Base, SessionLocal, engine
+    from backend.app.services.importer import import_tickets_from_csv
 
     # Ensure tables exist
     Base.metadata.create_all(bind=engine)

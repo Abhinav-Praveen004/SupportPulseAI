@@ -1,16 +1,12 @@
 """Unit tests for Phase 1: Data layer, generator, and CSV importer."""
 
-import io
-import json
-import os
-from pathlib import Path
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from backend.app.db.models import Base, Ticket, User
+from backend.app.db.models import Base, Ticket
 from backend.app.services.importer import import_tickets_from_csv
-from ml.seed_data import generate_synthetic_dataset, SEED
+from ml.seed_data import generate_synthetic_dataset
 
 
 @pytest.fixture

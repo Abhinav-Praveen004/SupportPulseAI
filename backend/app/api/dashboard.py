@@ -1,9 +1,9 @@
 """Dashboard and SLA Risk Analytics API router."""
 
 import json
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import case, desc, func
 from sqlalchemy.orm import Session

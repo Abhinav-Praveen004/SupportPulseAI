@@ -1,6 +1,7 @@
 """Authentication API router for JWT issuance and user profile."""
 
 from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -9,7 +10,7 @@ from backend.app.core.config import settings
 from backend.app.core.security import create_access_token, get_current_user, verify_password
 from backend.app.db.models import User
 from backend.app.db.session import get_db
-from backend.app.schemas.user import Token, UserLogin, UserOut
+from backend.app.schemas.user import Token, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

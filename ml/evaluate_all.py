@@ -12,7 +12,6 @@ Writes all JSON outputs to /reports for documentation and UI visualization.
 """
 
 import argparse
-import csv
 import json
 import os
 import time
@@ -21,34 +20,27 @@ from pathlib import Path
 
 # Set LOKY_MAX_CPU_COUNT to silence Windows joblib core warning
 os.environ.setdefault("LOKY_MAX_CPU_COUNT", "4")
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
+
 import numpy as np
+from sklearn.calibration import calibration_curve
 from sklearn.metrics import (
     accuracy_score,
-    adjusted_rand_score,
     brier_score_loss,
     classification_report,
     confusion_matrix,
     f1_score,
-    normalized_mutual_info_score,
-    precision_recall_curve,
     precision_score,
     recall_score,
     roc_auc_score,
 )
-from sklearn.calibration import calibration_curve
 
 from backend.app.ml.baseline import RegexBaselineClassifier
-from backend.app.ml.classify import TicketClassifier
 from backend.app.ml.explain import analyze_ticket_text
-from backend.app.ml.friction import FrictionScorer
 from backend.app.ml.registry import registry
 from backend.app.ml.sla_risk import (
-    CATEGORIES_LIST,
-    SLARiskForecaster,
     extract_snapshot_features,
 )
-from backend.app.ml.themes import ThemeDiscoveryEngine
 from ml.train_all import generate_sla_snapshots, load_dataset
 
 
@@ -222,7 +214,6 @@ def evaluate_all(
     for t in breached_test_tickets:
         sla_hours = float(t["sla_hours"])
         c_dt = datetime.strptime(t["created_at"], "%Y-%m-%d %H:%M:%S")
-        r_dt = datetime.strptime(t["resolved_at"], "%Y-%m-%d %H:%M:%S")
         deadline_dt = c_dt + timedelta(hours=sla_hours)
 
         # Check at which snapshot the model first raised the alert

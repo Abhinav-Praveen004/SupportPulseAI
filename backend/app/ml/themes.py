@@ -10,12 +10,12 @@ Performs topic discovery via TF-IDF and Non-Negative Matrix Factorization (NMF):
 
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
+
+import joblib
 import numpy as np
-import pandas as pd
 from sklearn.decomposition import NMF
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-import joblib
 
 from backend.app.ml.preprocess import clean_text
 
@@ -83,7 +83,6 @@ class ThemeDiscoveryEngine:
         # Time range calculation for emerging detection
         max_dt = max(timestamps)
         seven_days_ago = max_dt - timedelta(days=7)
-        thirty_five_days_ago = max_dt - timedelta(days=35)
 
         # Extract theme cards
         self.themes_data_ = []

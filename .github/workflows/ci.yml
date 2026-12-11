@@ -1,0 +1,228 @@
+name: SupportPulse AI CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend Lint & Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+
+    env:
+      DATABASE_URL: sqlite:///./data/ci_test.db
+      LOKY_MAX_CPU_COUNT: "2"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Lint Python code (Ruff)
+        run: ruff check backend ml
+
+      - name: Seed isolated CI database
+        run: |
+          python -m ml.seed_data \
+            --count 1000 \
+            --output "${{ runner.temp }}/ci_tickets.csv" \
+            --report "${{ runner.temp }}/ci_profile.json" \
+            --populate-db
+
+      - name: Run pytest unit & E2E tests
+        run: |
+          pytest backend/tests -v \
+            --junitxml="${{ runner.temp }}/backend-junit-${{ matrix.python-version }}.xml"
+
+      - name: Upload backend test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results-py${{ matrix.python-version }}
+          path: ${{ runner.temp }}/backend-junit-${{ matrix.python-version }}.xml
+          if-no-files-found: warn
+          retention-days: 7
+
+  frontend:
+    name: Frontend Typecheck, Test & Build (Node 20)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Run Vitest unit & component tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  docker:
+    name: Docker Compose Validate & Smoke Test
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Backend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: false
+          load: true
+          tags: supportpulse-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build Frontend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: frontend/Dockerfile
+          push: false
+          load: true
+          tags: supportpulse-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Smoke test containers & reverse proxy
+        run: |
+          docker network create ci-net
+          docker run -d --name api --network ci-net \
+            -p 8000:8000 \
+            -e APP_ENV=production \
+            -e DEBUG=false \
+            -e DATABASE_URL=sqlite:///./data/supportpulse.db \
+            -e SECRET_KEY=ci-smoke-test-secret-key \
+            -v "$PWD/models:/app/models:ro" \
+            -v "$PWD/reports:/app/reports:ro" \
+            supportpulse-api:ci
+
+          docker run -d --name web --network ci-net \
+            -p 5173:80 \
+            supportpulse-web:ci
+
+          echo "Waiting for backend healthcheck..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/api/health; then
+              echo ""
+              break
+            fi
+            sleep 2
+            if [ "$i" -eq 30 ]; then
+              echo "Backend healthcheck timed out."
+              exit 1
+            fi
+          done
+
+          python3 -c '
+          import json, urllib.request
+          with urllib.request.urlopen("http://localhost:8000/api/health") as r:
+              data = json.load(r)
+          assert data["database_connected"] is True, data
+          assert data["models_in_memory"] is True, data
+          print("Backend health verified:", data)
+          '
+
+          curl -sf http://localhost:5173/ > /dev/null
+          python3 -c '
+          import json, urllib.request
+          with urllib.request.urlopen("http://localhost:5173/api/health") as r:
+              data = json.load(r)
+          assert data["models_in_memory"] is True, data
+          print("Frontend Nginx + API proxy verified:", data)
+          '
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: |
+          docker logs api || true
+          docker logs web || true
+
+      - name: Clean up smoke containers
+        if: always()
+        run: |
+          docker rm -f web api || true
+          docker network rm ci-net || true
+
+  ci-summary:
+    name: CI Pipeline Status
+    needs: [backend, frontend, docker]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Publish workflow summary
+        run: |
+          {
+            echo "### SupportPulse AI CI Summary"
+            echo ""
+            echo "| Check | Result |"
+            echo "| :--- | :--- |"
+            echo "| Backend Lint & Tests | \`${{ needs.backend.result }}\` |"
+            echo "| Frontend Typecheck, Test & Build | \`${{ needs.frontend.result }}\` |"
+            echo "| Docker Build & Smoke Test | \`${{ needs.docker.result }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${{ needs.backend.result }}" != "success" ] || \
+             [ "${{ needs.frontend.result }}" != "success" ] || \
+             [ "${{ needs.docker.result }}" != "success" ]; then
+            exit 1
+          fi

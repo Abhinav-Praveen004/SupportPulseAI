@@ -1,0 +1,120 @@
+name: ML Training & Evaluation Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticket_count:
+        description: "Number of synthetic tickets to generate for CI training & eval"
+        required: true
+        default: "3000"
+        type: string
+  push:
+    branches: [main, master]
+    paths:
+      - "ml/**"
+      - "backend/app/ml/**"
+      - "backend/requirements.txt"
+      - ".github/workflows/ml-pipeline.yml"
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "ml/**"
+      - "backend/app/ml/**"
+      - "backend/requirements.txt"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ml-train-and-eval:
+    name: Train & Benchmark M1-M6 on CPU
+    runs-on: ubuntu-latest
+
+    env:
+      ACTIVE_MODEL_VERSION: ci-eval
+      LOKY_MAX_CPU_COUNT: "2"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Generate synthetic dataset
+        run: |
+          COUNT="${{ github.event.inputs.ticket_count || '3000' }}"
+          python -m ml.seed_data \
+            --count "$COUNT" \
+            --output "${{ runner.temp }}/ml_tickets.csv" \
+            --report "${{ runner.temp }}/ml_reports/data_profile.json"
+
+      - name: Train all ML models (M1-M5)
+        run: |
+          python -m ml.train_all \
+            --csv "${{ runner.temp }}/ml_tickets.csv" \
+            --version ci-eval
+
+      - name: Evaluate models & verify quality gates
+        run: |
+          python -m ml.evaluate_all \
+            --csv "${{ runner.temp }}/ml_tickets.csv" \
+            --reports "${{ runner.temp }}/ml_reports"
+
+          python -c '
+          import json, os
+          from pathlib import Path
+
+          rep = Path("${{ runner.temp }}/ml_reports")
+          clf = json.loads((rep / "classification_metrics.json").read_text())
+          sla = json.loads((rep / "sla_risk_metrics.json").read_text())
+          fric = json.loads((rep / "friction_metrics.json").read_text())
+          lat = json.loads((rep / "latency_benchmarks.json").read_text())
+          lead = json.loads((rep / "lead_time_analysis.json").read_text())
+
+          assert clf["category_accuracy"] >= 0.90, f"Low category accuracy: {clf}"
+          assert sla["roc_auc"] >= 0.70, f"Low SLA ROC-AUC: {sla}"
+          assert fric["roc_auc_vs_escalation"] >= 0.75, f"Low friction ROC-AUC: {fric}"
+          assert lat["target_p95_under_300ms_met"] is True, f"Latency SLA missed: {lat}"
+
+          summary = os.environ["GITHUB_STEP_SUMMARY"]
+          cat_acc = clf["category_accuracy"] * 100
+          cat_f1 = clf["category_macro_f1"]
+          sla_auc = sla["roc_auc"]
+          lead_min = lead["method_comparison"]["supportpulse_ai"]["median_advance_warning_minutes"]
+          fric_auc = fric["roc_auc_vs_escalation"]
+          p95_ms = lat["p95_ms"]
+
+          with open(summary, "a", encoding="utf-8") as f:
+              f.write("### ML Training & Benchmark Quality Gates\n\n")
+              f.write("| Metric | Measured | Gate |\n")
+              f.write("| :--- | :---: | :---: |\n")
+              f.write(f"| M1 Category Accuracy | **{cat_acc:.2f}%** | >= 90.0% |\n")
+              f.write(f"| M1 Macro-F1 | **{cat_f1:.4f}** | — |\n")
+              f.write(f"| M3 SLA ROC-AUC | **{sla_auc:.4f}** | >= 0.70 |\n")
+              f.write(f"| M3 Median Advance Lead Time | **{lead_min} mins** | > 0 mins |\n")
+              f.write(f"| M4 Friction Escalation AUC | **{fric_auc:.4f}** | >= 0.75 |\n")
+              f.write(f"| CPU p95 Latency | **{p95_ms} ms** | < 300 ms |\n")
+          print("All ML benchmark quality gates passed!")
+          '
+
+      - name: Upload ML evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-evaluation-reports
+          path: ${{ runner.temp }}/ml_reports
+          retention-days: 14

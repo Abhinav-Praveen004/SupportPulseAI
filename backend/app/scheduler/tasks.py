@@ -1,8 +1,9 @@
 """Background Scheduler for Automated Ticket Rescoring and Alert Escalation."""
 
-from datetime import datetime, timezone
 import json
-from typing import Any, Dict, List
+from datetime import datetime, timezone
+from typing import Any, Dict
+
 import httpx
 from sqlalchemy.orm import Session
 

@@ -9,12 +9,12 @@ Includes:
 - Validation-based alert threshold selection for target recall (80%)
 """
 
-from typing import Any, Dict, List, Optional, Tuple
-import numpy as np
-import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.metrics import brier_score_loss, precision_recall_curve, roc_auc_score
+from typing import Any, Dict, List, Optional
+
 import joblib
+import numpy as np
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import precision_recall_curve
 
 FEATURE_NAMES = [
     "category_idx",

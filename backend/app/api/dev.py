@@ -1,16 +1,16 @@
 """Developer, Seeding, Import, and Healthcheck API router."""
 
-import io
 import json
 from pathlib import Path
-from typing import Any, Dict, Optional
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.logging import logger
-from backend.app.core.security import get_current_user, require_roles
-from backend.app.db.models import Ticket, User
+from backend.app.core.security import require_roles
+from backend.app.db.models import User
 from backend.app.db.session import engine, get_db
 from backend.app.ml.registry import registry
 from backend.app.services.importer import import_tickets_from_csv

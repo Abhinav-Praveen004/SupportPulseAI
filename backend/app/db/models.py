@@ -1,6 +1,7 @@
 """SQLAlchemy database models for SupportPulse AI."""
 
 from datetime import datetime
+
 from sqlalchemy import (
     Boolean,
     Column,
@@ -12,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
 )
+
 from backend.app.db.session import Base
 
 

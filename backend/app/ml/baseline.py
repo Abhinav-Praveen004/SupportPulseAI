@@ -6,7 +6,6 @@ Provides the reference baseline that SupportPulse AI is evaluated against.
 
 import re
 from typing import Dict, List, Tuple
-import numpy as np
 
 # Keyword rules for categories
 CATEGORY_KEYWORDS = {

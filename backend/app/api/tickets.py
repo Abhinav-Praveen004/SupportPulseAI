@@ -3,6 +3,7 @@
 import json
 from datetime import datetime, timezone
 from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, func, or_
 from sqlalchemy.orm import Session
@@ -13,8 +14,6 @@ from backend.app.db.models import Feedback, Ticket, User
 from backend.app.db.session import get_db
 from backend.app.ml.explain import analyze_ticket_text
 from backend.app.schemas.ticket import (
-    TextAnalysisRequest,
-    TextAnalysisResponse,
     TicketCreate,
     TicketFeedbackCreate,
     TicketListResponse,
